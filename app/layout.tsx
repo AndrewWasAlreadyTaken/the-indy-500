@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Orbitron, Press_Start_2P } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/AuthProvider";
 
 const pressStart = Press_Start_2P({
   weight: "400",
@@ -14,9 +15,9 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
-  title: "The Indy 500 | Beer Pong Scoreboard",
+  title: "The Indy 500 | Beer Pong Match Tracker",
   description:
-    "Live beer pong scoreboard — race to exactly 251 points. The Indy 500 championship.",
+    "Track every Csocsesz vs Hege beer pong match cup-by-cup, replay how each game unfolded, and follow the championship leaderboard.",
   icons: {
     icon: "/favicon.svg",
   },
@@ -33,7 +34,7 @@ export default function RootLayout({
       className={`${pressStart.variable} ${orbitron.variable} h-full`}
     >
       <body className="min-h-full bg-[#07020f] font-score text-white antialiased">
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

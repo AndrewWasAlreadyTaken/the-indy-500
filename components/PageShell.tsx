@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthControls } from "./AuthControls";
 
 interface PageShellProps {
   children: React.ReactNode;
@@ -25,14 +26,15 @@ export function PageShell({ children, showNav = true }: PageShellProps) {
                 href="/"
                 className="rounded-full border border-fuchsia-500/40 px-4 py-2 font-arcade text-[10px] uppercase tracking-wider text-fuchsia-200 transition-all hover:border-fuchsia-300 hover:bg-fuchsia-500/10 hover:shadow-[0_0_16px_rgba(217,70,239,0.4)] sm:text-xs"
               >
-                Scoreboard
+                Standings
               </Link>
               <Link
-                href="/admin"
+                href="/history"
                 className="rounded-full border border-cyan-500/40 px-4 py-2 font-arcade text-[10px] uppercase tracking-wider text-cyan-200 transition-all hover:border-cyan-300 hover:bg-cyan-500/10 hover:shadow-[0_0_16px_rgba(34,211,238,0.4)] sm:text-xs"
               >
-                Admin
+                History
               </Link>
+              <AuthControls />
             </div>
           </nav>
         )}

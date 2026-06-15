@@ -1,5 +1,5 @@
-import { ScoreboardView } from "@/components/ScoreboardView";
+import { StandingsView } from "@/components/StandingsView";
 
 export default function HomePage() {
-  return <ScoreboardView />;
+  return <StandingsView />;
 }

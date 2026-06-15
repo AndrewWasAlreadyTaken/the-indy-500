@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Indy 500 — Beer Pong Match Tracker
+
+A match tracking system for the ongoing beer pong championship between **Csocsesz** and **Hege**.
+Every game is recorded cup-by-cup, stored permanently in **Firebase Firestore**, and can be replayed
+later to see exactly how it unfolded. The leaderboard is always derived from match results — totals
+are never stored directly.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Leaderboard
 
-## Learn More
+Each player has a configurable number of historical wins. The current score is calculated as:
 
-To learn more about Next.js, take a look at the following resources:
+```
+current score = starting wins + matches won in Firebase
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Configure the starting wins in [`lib/players.ts`](lib/players.ts):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```ts
+const player1 = { name: "Csocsesz", startingWins: 0 }; // X
+const player2 = { name: "Hege", startingWins: 0 };     // Y
+```
 
-## Deploy on Vercel
+### Recording a match
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Press **New match** — a document with a unique id is created in the `matches` collection and
+   you're taken to the live Match View (`/match/[id]`).
+2. Each player defends a rack of cups. Tap a cup when it's sunk: it greys out and the score updates.
+3. Cups can be **reracked** into a new formation (Triangle, Diamond, Line, Custom) at any point.
+4. Every cup hit and formation change is appended to the match's event timeline together with the
+   score at that moment.
+5. When the game is over, **declare the winner**. The match is saved and the leaderboard updates
+   automatically by counting wins.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Reviewing matches
+
+- `/history` lists every match (date, winner, final score, id).
+- Clicking a match opens the replay: the final state of the table, the full event timeline, and the
+  score progression throughout the game.
+
+## Data model
+
+Each match is one document in the `matches` collection:
+
+```ts
+{
+  id: string;
+  createdAt: Timestamp;
+  completedAt: Timestamp | null;
+  player1: "Csocsesz";
+  player2: "Hege";
+  status: "in_progress" | "completed";
+  winner: "Csocsesz" | "Hege" | null;
+  events: MatchEvent[];          // match_start | cup_hit | formation_change (each with a score snapshot)
+  finalScore: { player1: number; player2: number };
+  liveState: LiveState;          // current/final cup layout per player (used for resume + replay)
+  startingCups: number;
+}
+```
+
+The live cup layout is fully reconstructable from `events` (see [`lib/match-engine.ts`](lib/match-engine.ts)),
+so the timeline is the source of truth for how a game played out.
+
+## Project structure
+
+- `firebase/config.ts` — Firebase app + Firestore initialization.
+- `lib/` — players config, formations, scoring/standings, the match engine, and the Firestore data layer.
+- `hooks/` — realtime subscriptions for the match list and a single match.
+- `components/` — UI: standings, cup rack, recorder, replay, timeline, history.
+- `app/` — routes: `/` (standings), `/history`, `/match/[id]`.
+
+## Firestore rules
+
+The app talks to Firestore directly from the browser using the client SDK. For a quick private
+deployment you can use open rules (anyone with the URL can read/write):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /matches/{matchId} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+Tighten these (e.g. behind Firebase Auth) before exposing the app publicly.

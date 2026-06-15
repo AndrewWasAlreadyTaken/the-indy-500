@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Open rules for a quick private deployment. Anyone with the URL can read and
+// write matches. Tighten these (e.g. behind Firebase Auth) before exposing the
+// app publicly.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /matches/{matchId} {
+      allow read, write: if true;
+    }
+  }
+}
